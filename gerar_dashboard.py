@@ -38,9 +38,15 @@ for i in range(2, 102):  # Linhas 2 a 101
     ws_data.cell(row=i, column=1, value=data.strftime("%Y-%m-%d")).style = data_style
     ws_data.cell(row=i, column=2, value=produto).style = data_style
     ws_data.cell(row=i, column=3, value=regiao).style = data_style
-    ws_data.cell(row=i, column=4, value=quantidade).style = data_style
-    ws_data.cell(row=i, column=5, value=preco_unitario).style = data_style
-    ws_data.cell(row=i, column=6, value=total).style = data_style
+    cell_qtd = ws_data.cell(row=i, column=4, value=quantidade)
+    cell_qtd.style = data_style
+    cell_qtd.number_format = '#,##0'
+    cell_pu = ws_data.cell(row=i, column=5, value=preco_unitario)
+    cell_pu.style = data_style
+    cell_pu.number_format = '"R$ "#,##0.00'
+    cell_total = ws_data.cell(row=i, column=6, value=total)
+    cell_total.style = data_style
+    cell_total.number_format = '"R$ "#,##0.00'
     # Adicionar bordas
     for col in range(1, 7):
         ws_data.cell(row=i, column=col).border = border
@@ -63,16 +69,29 @@ ws_dash.cell(row=3, column=1).fill = PatternFill(start_color="4F81BD", end_color
 ws_dash.cell(row=3, column=1).alignment = Alignment(horizontal='center')
 ws_dash.merge_cells('A3:I3')
 
+# Tabela auxiliar para produto mais vendido
+ws_dash.cell(row=5, column=4, value="Produto").font = Font(bold=True)
+ws_dash.cell(row=5, column=5, value="Contagem").font = Font(bold=True)
+
+for idx, prod in enumerate(produtos, 6):
+    ws_dash.cell(row=idx, column=4, value=prod)
+    ws_dash.cell(row=idx, column=5, value=f"=COUNTIF('Dados de Vendas'!B2:B101, \"{prod}\")")
+
 kpis = [
     ("Total Vendas", "=SUM('Dados de Vendas'!F2:F101)"),
     ("Média Vendas por Transação", "=AVERAGE('Dados de Vendas'!F2:F101)"),
     ("Número de Transações", "=COUNT('Dados de Vendas'!F2:F101)"),
-    ("Produto Mais Vendido", "=INDEX('Dados de Vendas'!B2:B101, MATCH(MAX(COUNTIF('Dados de Vendas'!B2:B101, 'Dados de Vendas'!B2:B101)), COUNTIF('Dados de Vendas'!B2:B101, 'Dados de Vendas'!B2:B101), 0))"),  # Simplificado
+    ("Produto Mais Vendido", "=INDEX(D6:D8, MATCH(MAX(E6:E8), E6:E8, 0))"),
 ]
 
 for idx, (label, formula) in enumerate(kpis, 5):
     ws_dash.cell(row=idx, column=1, value=label).font = Font(bold=True)
-    ws_dash.cell(row=idx, column=2, value=formula).font = Font(size=12)
+    cell = ws_dash.cell(row=idx, column=2, value=formula)
+    cell.font = Font(size=12)
+    if "Vendas" in label or "Média" in label:
+        cell.number_format = '"R$ "#,##0.00'
+    elif "Número" in label:
+        cell.number_format = '#,##0'
 
 # Gráficos Section
 ws_dash.cell(row=10, column=1, value="Visualizações").font = Font(size=14, bold=True, color="FFFFFF")
@@ -93,7 +112,8 @@ ws_dash.cell(row=12, column=2, value="Total Vendas").font = Font(bold=True)
 
 for idx, prod in enumerate(produtos, 13):
     ws_dash.cell(row=idx, column=1, value=prod)
-    ws_dash.cell(row=idx, column=2, value=f"=SUMIF('Dados de Vendas'!B:B, \"{prod}\", 'Dados de Vendas'!F:F)")
+    cell = ws_dash.cell(row=idx, column=2, value=f"=SUMIF('Dados de Vendas'!B:B, \"{prod}\", 'Dados de Vendas'!F:F)")
+    cell.number_format = '"R$ "#,##0.00'
 
 data = Reference(ws_dash, min_col=2, min_row=13, max_row=15)
 cats = Reference(ws_dash, min_col=1, min_row=13, max_row=15)
@@ -112,7 +132,8 @@ ws_dash.cell(row=12, column=5, value="Total Vendas").font = Font(bold=True)
 
 for idx, reg in enumerate(regioes, 13):
     ws_dash.cell(row=idx, column=4, value=reg)
-    ws_dash.cell(row=idx, column=5, value=f"=SUMIF('Dados de Vendas'!C:C, \"{reg}\", 'Dados de Vendas'!F:F)")
+    cell = ws_dash.cell(row=idx, column=5, value=f"=SUMIF('Dados de Vendas'!C:C, \"{reg}\", 'Dados de Vendas'!F:F)")
+    cell.number_format = '"R$ "#,##0.00'
 
 data_pie = Reference(ws_dash, min_col=5, min_row=13, max_row=16)
 cats_pie = Reference(ws_dash, min_col=4, min_row=13, max_row=16)
@@ -134,7 +155,8 @@ ws_dash.cell(row=40, column=2, value="Total Vendas").font = Font(bold=True)
 for i in range(1, 13):
     mes = f"2023-{i:02d}"
     ws_dash.cell(row=40+i, column=1, value=mes)
-    ws_dash.cell(row=40+i, column=2, value=f"=SUMIFS('Dados de Vendas'!F:F, 'Dados de Vendas'!A:A, \">={mes}-01\", 'Dados de Vendas'!A:A, \"<{mes}-31\")")
+    cell = ws_dash.cell(row=40+i, column=2, value=f"=SUMIFS('Dados de Vendas'!F:F, 'Dados de Vendas'!A:A, \">={mes}-01\", 'Dados de Vendas'!A:A, \"<{mes}-31\")")
+    cell.number_format = '"R$ "#,##0.00'
 
 data_line = Reference(ws_dash, min_col=2, min_row=41, max_row=52)
 cats_line = Reference(ws_dash, min_col=1, min_row=41, max_row=52)
